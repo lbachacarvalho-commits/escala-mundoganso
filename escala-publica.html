@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Escala — Quadro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Nunito+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f5f0e8; --surface:#fffefa; --surface2:#f0ebe0;
+  --primary:#1a3a2a; --primary-mid:#2d5a3d;
+  --accent:#c8602a; --accent2:#e8a030;
+  --text:#1c1a14; --muted:#7a7060;
+  --border:#ddd8cc; --border-soft:#e8e3d8;
+  --green-light:#e8f5ee; --green:#15803d; --red:#dc2626;
+  --font-display:'Plus Jakarta Sans',sans-serif;
+  --font-body:'Nunito Sans',sans-serif;
+  --font-mono:'DM Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);font-size:14px;-webkit-font-smoothing:antialiased}
+button,select{font-family:inherit;font-size:inherit;color:inherit;cursor:pointer}
+
+header{background:var(--primary);color:#fff;padding:14px 20px}
+.hd-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.hd-title{font-family:var(--font-display);font-size:19px;font-weight:800;letter-spacing:-.02em}
+.ro-badge{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;
+  background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);padding:3px 9px;border-radius:99px}
+.hd-sub{font-size:12px;color:rgba(255,255,255,.65);margin-top:3px}
+.hd-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.sync{font-size:11px;color:rgba(255,255,255,.6);white-space:nowrap}
+.sync.err{color:#ffd0c0}
+.refresh{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);color:#fff;
+  padding:6px 12px;border-radius:7px;font-size:12px;font-weight:600;transition:background .15s}
+.refresh:hover{background:rgba(255,255,255,.22)}
+.refresh:disabled{opacity:.5;cursor:default}
+
+main{padding:16px 20px 40px;max-width:1800px;margin:0 auto}
+
+.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.navgrp{display:flex;align-items:center;gap:8px}
+.nav-btn{background:var(--surface);border:1px solid var(--border);border-radius:8px;
+  width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1}
+.nav-btn:hover{border-color:var(--primary-mid)}
+.period{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:5px 16px;min-width:190px;text-align:center}
+.period-main{font-family:var(--font-display);font-weight:700;font-size:14px}
+.period-sub{font-size:11px;color:var(--muted);margin-top:1px}
+.pill{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:7px 13px;font-size:13px;font-weight:500}
+.pill:hover{border-color:var(--primary-mid)}
+.seg{display:flex;background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.seg button{padding:7px 14px;font-size:13px;font-weight:600;background:transparent;border:none;color:var(--muted)}
+.seg button.on{background:var(--primary);color:#fff}
+select.pill{appearance:none;-webkit-appearance:none;padding-right:30px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%237a7060' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 10px center}
+
+.wrap{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.scroll{overflow:auto;-webkit-overflow-scrolling:touch;max-height:calc(100vh - 230px)}
+table{width:100%;border-collapse:collapse;min-width:720px}
+thead th{padding:9px 6px;font-size:11px;font-weight:600;border-bottom:2px solid var(--border);
+  background:var(--surface2);vertical-align:top;position:sticky;top:0;z-index:10}
+thead th:first-child{text-align:left;padding-left:16px;min-width:180px;position:sticky;left:0;z-index:12;
+  background:var(--surface2);box-shadow:2px 2px 8px -2px rgba(0,0,0,.12)}
+.d-th{text-align:center;min-width:106px}
+.d-name{text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-size:10px}
+.d-num{font-family:var(--font-display);font-size:15px;font-weight:700;margin-top:2px}
+.d-th.wknd{background:#e4dcc8}
+.d-th.today{background:#dcebe1}
+.d-th.today .d-num{color:var(--primary-mid)}
+
+tbody td{border-bottom:1px solid var(--border-soft);border-right:1px solid var(--border-soft)}
+tbody td:first-child{position:sticky;left:0;z-index:5;background:var(--surface);
+  padding:7px 16px;box-shadow:2px 0 8px -4px rgba(0,0,0,.1)}
+tr.sec td{background:var(--surface2)!important;border-bottom:1px solid var(--border)}
+tr.sec td:first-child{background:var(--surface2)!important;padding:8px 16px}
+.sec-name{display:flex;align-items:center;gap:7px;font-family:var(--font-display);font-weight:700;font-size:13px;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;flex:none}
+.sec-count{font-weight:400;font-size:11px;color:var(--muted);white-space:nowrap}
+.done{text-align:center;font-size:10px;font-weight:700;color:var(--green);letter-spacing:.04em}
+.emp-name{font-weight:600;font-size:13px;line-height:1.25}
+.emp-sub{font-size:11px;color:var(--muted);margin-top:2px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tag{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:1px 6px;border-radius:4px}
+.t-pacote{background:#fef3c7;color:#92400e}
+.t-free{background:#e0e7ff;color:#3730a3}
+
+.cell{padding:3px}
+.chip{min-height:34px;border-radius:7px;display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:700;font-family:var(--font-mono);text-align:center;padding:3px 2px;line-height:1.15}
+.chip.empty{background:transparent}
+.cell.lock{background:var(--green-light)}
+.cell.wknd{background:#f6f1e4}
+.cell.today{background:#eef5f0}
+
+.month .d-th{min-width:42px;padding:7px 2px}
+.month .d-name{font-size:9px;letter-spacing:.02em}
+.month .d-num{font-size:12px}
+.month .chip{min-height:28px;font-size:10px;padding:2px 1px}
+.month table{min-width:0}
+
+.legend{display:flex;gap:7px;flex-wrap:wrap;margin-top:14px}
+.leg{display:flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--border);
+  border-radius:7px;padding:4px 10px;font-size:11px}
+.leg i{width:14px;height:14px;border-radius:4px;display:block;flex:none}
+.foot{margin-top:18px;font-size:11px;color:var(--muted);line-height:1.6}
+.msg{padding:40px 20px;text-align:center;color:var(--muted);font-size:13px}
+.msg b{display:block;font-size:15px;color:var(--text);margin-bottom:6px}
+
+@media(max-width:640px){
+  header{padding:12px 14px}
+  .hd-title{font-size:17px}
+  main{padding:12px 14px 30px}
+  thead th:first-child{min-width:132px;padding-left:12px}
+  tbody td:first-child{padding-left:12px;padding-right:8px}
+  .d-th{min-width:84px}
+  .scroll{max-height:calc(100vh - 250px)}
+  .period{min-width:150px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hd-top">
+    <div>
+      <div class="hd-title">Escala <span class="ro-badge">somente leitura</span></div>
+      <div class="hd-sub" id="sub">Carregando…</div>
+    </div>
+    <div class="hd-right">
+      <span class="sync" id="sync"></span>
+      <button class="refresh" id="btn-refresh" onclick="manualRefresh()">Atualizar</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="bar">
+    <div class="seg">
+      <button id="m-semana" class="on" onclick="setMode('semana')">Semana</button>
+      <button id="m-mes" onclick="setMode('mes')">Mês</button>
+    </div>
+    <div class="navgrp">
+      <button class="nav-btn" onclick="step(-1)" title="Anterior">‹</button>
+      <div class="period"><div class="period-main" id="p-main">—</div><div class="period-sub" id="p-sub"></div></div>
+      <button class="nav-btn" onclick="step(1)" title="Próximo">›</button>
+    </div>
+    <button class="pill" onclick="goToday()">Hoje</button>
+    <select class="pill" id="sel-setor" onchange="setFilter(this.value)"><option value="all">Todos os setores</option></select>
+  </div>
+
+  <div class="wrap" id="wrap">
+    <div class="scroll" id="scroll"><div class="msg">Carregando escala…</div></div>
+  </div>
+
+  <div class="legend" id="legend"></div>
+  <div class="foot">
+    Quadro de consulta — atualiza sozinho enquanto esta tela estiver aberta.<br>
+    Para alterar a escala, use o aplicativo de gestão.
+  </div>
+</main>
+
+<script>
+/* =========================================================================
+   QUADRO PÚBLICO DA ESCALA — SOMENTE LEITURA
+   Esta página NUNCA grava nada: todas as requisições são GET.
+   Não há PUT, PATCH, POST ou DELETE em nenhum ponto deste arquivo.
+   Também não exibe CPF, banco de horas nem observações de turno.
+   ========================================================================= */
+
+const FB = 'https://escala-fb8b7-default-rtdb.firebaseio.com/escala_lazer/data';
+const DOW       = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+const DOW_FULL  = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+const MESES     = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const CONTRACT_ORDER = {fixo:0, pacote:1, freelancer:2};
+const REFRESH_MS = 90000;
+
+const state = {
+  mode:'semana', anchor:new Date(), filter:'all',
+  sectors:[], shifts:{}, emps:[], weekStartDay:1,
+  schedule:{}, locked:{}, staticLoaded:false, busy:false, lastOk:null
+};
+
+/* ---------- datas ---------- */
+function fmtDate(d){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),a=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${a}`}
+function brDay(d){return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')}
+function addDays(d,n){const r=new Date(d);r.setDate(r.getDate()+n);return r}
+function startOfWeek(d,sd){const s=(sd==null?1:sd);const r=new Date(d);r.setHours(0,0,0,0);
+  const diff=((r.getDay()-s)+7)%7;r.setDate(r.getDate()-diff);return r}
+function todayStr(){return fmtDate(new Date())}
+
+function periodDays(){
+  if(state.mode==='mes'){
+    const y=state.anchor.getFullYear(), m=state.anchor.getMonth();
+    const total=new Date(y,m+1,0).getDate(), out=[];
+    for(let i=1;i<=total;i++) out.push(new Date(y,m,i));
+    return out;
+  }
+  const ws=startOfWeek(state.anchor,state.weekStartDay);
+  return Array.from({length:7},(_,i)=>addDays(ws,i));
+}
+
+/* ---------- leitura (apenas GET) ---------- */
+async function fbGet(path, params){
+  const qs = (params ? params+'&' : '') + '_=' + Date.now();
+  const res = await fetch(FB + path + '.json?' + qs, {cache:'no-store'});
+  if(!res.ok) throw new Error('HTTP '+res.status);
+  return await res.json();
+}
+function rangeParams(d1,d2){
+  return 'orderBy=' + encodeURIComponent('"$key"')
+       + '&startAt=' + encodeURIComponent('"'+d1+'"')
+       + '&endAt='   + encodeURIComponent('"'+d2+'"');
+}
+
+/* ---------- compatibilidade de formatos ---------- */
+function empsToArray(v){ return Array.isArray(v) ? v : Object.values(v||{}); }
+function cellShiftId(v){ if(!v) return null; return (typeof v==='string') ? v : (v.shiftId||null); }
+function contrastText(hex){
+  try{const h=String(hex).replace('#','');
+    const r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);
+    return (0.299*r+0.587*g+0.114*b)/255 > .6 ? '#1c1a14' : '#ffffff';
+  }catch(e){return '#1c1a14'}
+}
+
+/* ---------- carga ---------- */
+async function loadStatic(){
+  const [sectors, shifts, emps, wsd] = await Promise.all([
+    fbGet('/sectors'), fbGet('/shiftTypes'), fbGet('/employees'), fbGet('/weekStartDay')
+  ]);
+  state.sectors = (sectors||[]).slice().sort((a,b)=>(a.order??0)-(b.order??0));
+  state.shifts  = {}; (shifts||[]).forEach(s=>{ if(s&&s.id) state.shifts[s.id]=s; });
+  // Guarda só o necessário para o quadro — CPF, banco de horas e observações ficam de fora.
+  state.emps = empsToArray(emps)
+    .filter(e=>e && e.active)
+    .map(e=>({ id:e.id, name:e.name||'', role:e.role||'', contract:e.contract||'', sectorId:e.sectorId||'' }));
+  state.weekStartDay = (typeof wsd==='number') ? wsd : 1;
+  state.staticLoaded = true;
+  fillSectorSelect();
+}
+
+async function loadRange(){
+  const days = periodDays();
+  const d1 = fmtDate(days[0]), d2 = fmtDate(days[days.length-1]);
+  const p = rangeParams(d1,d2);
+  const [sch, lock] = await Promise.all([ fbGet('/schedule', p), fbGet('/lockedSectors', p) ]);
+  state.schedule = sch || {};
+  state.locked   = lock || {};
+}
+
+async function refresh(full){
+  if(state.busy) return;
+  state.busy = true;
+  setBusy(true);
+  try{
+    if(full || !state.staticLoaded) await loadStatic();
+    await loadRange();
+    state.lastOk = new Date();
+    setSync('');
+    render();
+  }catch(err){
+    setSync('sem conexão', true);
+  }finally{
+    state.busy = false;
+    setBusy(false);
+  }
+}
+function manualRefresh(){ refresh(true); }
+
+function setBusy(on){
+  const b=document.getElementById('btn-refresh');
+  if(b){ b.disabled=on; b.textContent = on ? 'Atualizando…' : 'Atualizar'; }
+}
+function setSync(msg, isErr){
+  const el=document.getElementById('sync');
+  if(!el) return;
+  el.className = 'sync' + (isErr?' err':'');
+  if(msg){ el.textContent = msg; return; }
+  if(state.lastOk){
+    const h=String(state.lastOk.getHours()).padStart(2,'0'), m=String(state.lastOk.getMinutes()).padStart(2,'0');
+    el.textContent = 'atualizado às '+h+':'+m;
+  } else el.textContent='';
+}
+
+/* ---------- controles ---------- */
+function setMode(m){
+  if(state.mode===m) return;
+  state.mode=m;
+  document.getElementById('m-semana').className = (m==='semana'?'on':'');
+  document.getElementById('m-mes').className    = (m==='mes'?'on':'');
+  refresh(false);
+}
+function step(dir){
+  if(state.mode==='mes'){
+    state.anchor = new Date(state.anchor.getFullYear(), state.anchor.getMonth()+dir, 1);
+  } else {
+    state.anchor = addDays(startOfWeek(state.anchor,state.weekStartDay), dir*7);
+  }
+  refresh(false);
+}
+function goToday(){ state.anchor = new Date(); refresh(false); }
+function setFilter(v){ state.filter=v; render(); }
+
+function fillSectorSelect(){
+  const sel=document.getElementById('sel-setor');
+  if(!sel) return;
+  const cur=state.filter;
+  sel.innerHTML = '<option value="all">Todos os setores</option>' +
+    state.sectors.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');
+  sel.value = cur;
+}
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+/* ---------- render ---------- */
+function empsBySector(){
+  const g={};
+  state.sectors.forEach(s=>g[s.id]=[]);
+  state.emps.forEach(e=>{ if(g[e.sectorId]) g[e.sectorId].push(e); });
+  Object.keys(g).forEach(sid=>{
+    g[sid].sort((a,b)=>{
+      const oa=CONTRACT_ORDER[a.contract]??3, ob=CONTRACT_ORDER[b.contract]??3;
+      if(oa!==ob) return oa-ob;
+      return String(a.name).localeCompare(String(b.name),'pt-BR');
+    });
+  });
+  return g;
+}
+
+function render(){
+  const days=periodDays(), today=todayStr(), ebs=empsBySector();
+  const isMonth = state.mode==='mes';
+
+  // cabeçalho do período
+  const first=days[0], last=days[days.length-1];
+  document.getElementById('p-main').textContent =
+    isMonth ? (MESES[first.getMonth()]+' '+first.getFullYear())
+            : (brDay(first)+' a '+brDay(last));
+  document.getElementById('p-sub').textContent =
+    isMonth ? (days.length+' dias') : (MESES[first.getMonth()]+' '+first.getFullYear());
+  document.getElementById('sub').textContent =
+    `Complexo de Lazer · ${state.emps.length} colaboradores ativos`;
+
+  const wrap=document.getElementById('wrap');
+  wrap.className = 'wrap' + (isMonth?' month':'');
+
+  const visibles = state.filter==='all' ? state.sectors : state.sectors.filter(s=>s.id===state.filter);
+  const rows = visibles.filter(s=>(ebs[s.id]||[]).length);
+
+  const scroll=document.getElementById('scroll');
+  if(!rows.length){
+    scroll.innerHTML='<div class="msg"><b>Nada para mostrar</b>Nenhum colaborador ativo neste filtro.</div>';
+    renderLegend(); return;
+  }
+
+  const table=document.createElement('table');
+
+  const thead=document.createElement('thead');
+  const hr=document.createElement('tr');
+  const th0=document.createElement('th'); th0.textContent='Colaborador'; hr.appendChild(th0);
+  days.forEach(d=>{
+    const ds=fmtDate(d), dw=d.getDay(), wknd=(dw===0||dw===6);
+    const th=document.createElement('th');
+    th.className='d-th'+(ds===today?' today':'')+(wknd?' wknd':'');
+    th.innerHTML = `<div class="d-name">${isMonth?DOW[dw]:DOW_FULL[dw]}</div>`+
+                   `<div class="d-num">${isMonth?String(d.getDate()).padStart(2,'0'):brDay(d)}</div>`;
+    hr.appendChild(th);
+  });
+  thead.appendChild(hr); table.appendChild(thead);
+
+  const tb=document.createElement('tbody');
+  rows.forEach(sector=>{
+    const emps=ebs[sector.id]||[];
+
+    const sr=document.createElement('tr'); sr.className='sec';
+    const sc=document.createElement('td');
+    sc.innerHTML = `<div class="sec-name"><span class="dot" style="background:${esc(sector.color)}"></span>`+
+                   `<span style="color:${esc(sector.color)}">${esc(sector.name)}</span>`+
+                   `<span class="sec-count">· ${emps.length} pessoa${emps.length!==1?'s':''}</span></div>`;
+    sr.appendChild(sc);
+    days.forEach(d=>{
+      const ds=fmtDate(d);
+      const done=((state.locked[ds]||[]).indexOf(sector.id)>=0);
+      const td=document.createElement('td');
+      td.className='done';
+      td.style.background = done ? 'var(--green-light)' : 'var(--surface2)';
+      td.textContent = done ? '✓' : '';
+      sr.appendChild(td);
+    });
+    tb.appendChild(sr);
+
+    emps.forEach(emp=>{
+      const tr=document.createElement('tr');
+      const nc=document.createElement('td');
+      let tag='';
+      if(emp.contract==='pacote')     tag='<span class="tag t-pacote">Pacote</span>';
+      if(emp.contract==='freelancer') tag='<span class="tag t-free">Freelancer</span>';
+      nc.innerHTML = `<div class="emp-name">${esc(emp.name)}</div>` +
+                     ((emp.role||tag) ? `<div class="emp-sub">${esc(emp.role)}${tag}</div>` : '');
+      tr.appendChild(nc);
+
+      days.forEach(d=>{
+        const ds=fmtDate(d), dw=d.getDay(), wknd=(dw===0||dw===6);
+        const done=((state.locked[ds]||[]).indexOf(sector.id)>=0);
+        const sid=cellShiftId(state.schedule[ds] && state.schedule[ds][emp.id]);
+        const sh=sid?state.shifts[sid]:null;
+        const td=document.createElement('td');
+        td.className='cell'+(done?' lock':(ds===today?' today':(wknd?' wknd':'')));
+        const chip=document.createElement('div');
+        if(sh){
+          chip.className='chip';
+          chip.style.background=sh.color||'#eee';
+          chip.style.color=contrastText(sh.color||'#eee');
+          chip.textContent=sh.code||'';
+        } else {
+          chip.className='chip empty';
+        }
+        td.appendChild(chip);
+        tr.appendChild(td);
+      });
+      tb.appendChild(tr);
+    });
+  });
+  table.appendChild(tb);
+
+  scroll.innerHTML=''; scroll.appendChild(table);
+  renderLegend();
+}
+
+function renderLegend(){
+  const el=document.getElementById('legend');
+  if(!el) return;
+  const list=Object.values(state.shifts).slice().sort((a,b)=>(a.order??0)-(b.order??0));
+  el.innerHTML = list.map(s=>
+    `<span class="leg"><i style="background:${esc(s.color)}"></i>`+
+    `<b style="font-family:var(--font-mono)">${esc(s.code)}</b> ${esc(s.name||'')}</span>`
+  ).join('');
+}
+
+/* ---------- atualização automática (só com a aba à vista) ---------- */
+setInterval(()=>{
+  if(document.hidden) return;
+  refresh(false);
+}, REFRESH_MS);
+
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden) return;
+  if(!state.lastOk || (Date.now()-state.lastOk.getTime()) > 60000) refresh(false);
+});
+
+refresh(true);
+</script>
+</body>
+</html>
