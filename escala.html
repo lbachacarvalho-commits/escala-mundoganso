@@ -823,7 +823,7 @@ document.addEventListener('keydown',e=>{
 const FB_URL = 'https://escala-fb8b7-default-rtdb.firebaseio.com/escala_lazer';
 // Versão desta cópia do arquivo. Ao subir uma versão nova, os outros dispositivos
 // detectam sozinhos e avisam para atualizar — evita ter que recarregar um por um.
-const APP_VERSION = '2026-10-23-1';
+const APP_VERSION = '2026-12-16-1';
 let _updateBannerShown = false;
 
 // A versão é registrada POR LINK (endereço desta cópia), nunca num valor único
@@ -2363,8 +2363,8 @@ function renderSchedule(){
       <span style="font-size:12px;color:var(--muted);white-space:nowrap">Início da semana:</span>
       <select class="input" style="height:36px;width:auto;font-size:13px" onchange="setWeekStartDay(this.value)">${dayOpts}</select>
     </div>
-    <button class="btn btn-ghost btn-sm" style="flex:1;justify-content:center" onclick="copyPrevWeek()">${svgIcon(ICONS.copy)} Copiar anterior</button>
-    <button class="btn btn-danger btn-sm" style="flex:1;justify-content:center" onclick="clearWeek()">${svgIcon(ICONS.refresh)} Limpar</button>
+    <button class="btn btn-ghost btn-sm" style="flex:1;justify-content:center" onclick="copyPrevWeek()" title="Copia a semana anterior somente para o setor escolhido no filtro">${svgIcon(ICONS.copy)} Copiar anterior${state.filterSector&&state.filterSector!=='all'?' · '+((state.data.sectors.find(s=>s.id===state.filterSector)||{}).name||''):' (escolha o setor)'}</button>
+    <button class="btn btn-danger btn-sm" style="flex:1;justify-content:center" onclick="clearWeek()" title="Apaga a semana somente do setor escolhido no filtro">${svgIcon(ICONS.refresh)} Limpar${state.filterSector&&state.filterSector!=='all'?' · '+((state.data.sectors.find(s=>s.id===state.filterSector)||{}).name||''):' (escolha o setor)'}</button>
     <button class="btn btn-primary btn-sm" style="flex:1;justify-content:center" onclick="exportAllSchedulesPDF(this)" title="Gera um PDF com a escala de todos os setores (cada setor inteiro na mesma pagina), pronto para imprimir e colar">🖨️ Exportar todas (PDF)</button>
   `;
 
@@ -2870,20 +2870,74 @@ function setStamp(id){state.activeStampId=id;state.eraseMode=false;render()}
 function clearStamp(){state.activeStampId=null;render()}
 function toggleErase(){state.eraseMode=!state.eraseMode;if(state.eraseMode)state.activeStampId=null;render()}
 
-function copyPrevWeek(){
-  pushUndo();
-  const prev=addDays(state.weekStart,-7);
-  for(let i=0;i<7;i++){
-    const from=fmtDate(addDays(prev,i)),to=fmtDate(addDays(state.weekStart,i));
-    if(state.data.schedule[from])state.data.schedule[to]={...state.data.schedule[from]};
+// "Copiar anterior" e "Limpar" agem SOMENTE no setor escolhido no filtro.
+// Antes agiam em todos os setores de uma vez: um líder que queria refazer o próprio
+// setor apagava (ou sobrescrevia) a semana de todos os outros, sem deixar registro.
+function bulkSectorTarget(acao){
+  const sid=state.filterSector;
+  if(!sid||sid==='all'){
+    alert(acao+' funciona por setor.\n\nEscolha o setor no filtro "Todos os setores", logo acima, e clique de novo.\nOs outros setores não serão afetados.');
+    return null;
   }
+  const sector=state.data.sectors.find(s=>s.id===sid);
+  if(!sector){alert('Setor não encontrado.');return null;}
+  if(typeof canSeeSector==='function'&&!canSeeSector(sid)){alert('Você não tem acesso a este setor.');return null;}
+  const emps=(empsBySector()[sid]||[]);
+  if(!emps.length){alert('O setor '+sector.name+' não tem colaboradores ativos.');return null;}
+  return {sector, emps};
+}
+function weekRangeLabel(ws){return fmtBR(ws)+' a '+fmtBR(addDays(ws,6));}
+function isLockedFor(ds,sid){return (state.data.lockedSectors[ds]||[]).includes(sid);}
+
+function copyPrevWeek(){
+  const t=bulkSectorTarget('Copiar a semana anterior');
+  if(!t)return;
+  const {sector,emps}=t;
+  const prev=addDays(state.weekStart,-7);
+  const plano=[]; let sobrescritas=0, travados=0;
+  for(let i=0;i<7;i++){
+    const from=fmtDate(addDays(prev,i)), to=fmtDate(addDays(state.weekStart,i));
+    if(isLockedFor(to,sector.id)){travados++;continue;}
+    emps.forEach(emp=>{
+      const src=state.data.schedule[from]&&state.data.schedule[from][emp.id];
+      const cur=state.data.schedule[to]&&state.data.schedule[to][emp.id];
+      if(JSON.stringify(src??null)===JSON.stringify(cur??null))return;
+      if(cur!=null)sobrescritas++;
+      plano.push({to,empId:emp.id,val:src??null});
+    });
+  }
+  if(!plano.length){alert('Nada a copiar: o setor '+sector.name+' já está igual à semana anterior'+(travados?' (ou os dias estão concluídos)':'')+'.');return;}
+  let msg='Copiar a semana '+weekRangeLabel(prev)+' para '+weekRangeLabel(state.weekStart)+'\nsomente no setor '+sector.name.toUpperCase()+'?\n\n';
+  msg+=plano.length+' escalação(ões) serão alteradas';
+  if(sobrescritas)msg+=', sendo '+sobrescritas+' já preenchida(s) que serão substituídas';
+  msg+='.\n'+(travados?travados+' dia(s) concluído(s) não serão mexidos.\n':'')+'Os outros setores não serão afetados.';
+  if(!confirm(msg))return;
+  pushUndo();
+  plano.forEach(p=>{
+    if(p.val==null){ if(state.data.schedule[p.to]){ delete state.data.schedule[p.to][p.empId]; if(!Object.keys(state.data.schedule[p.to]).length) delete state.data.schedule[p.to]; } }
+    else { if(!state.data.schedule[p.to])state.data.schedule[p.to]={}; state.data.schedule[p.to][p.empId]=JSON.parse(JSON.stringify(p.val)); }
+  });
+  logAction('Semana copiada', sector.name+': '+weekRangeLabel(prev)+' → '+weekRangeLabel(state.weekStart)+' ('+plano.length+' alterações)');
   saveData();render();
 }
 
 function clearWeek(){
-  if(!confirm('Limpar toda a escala desta semana?'))return;
+  const t=bulkSectorTarget('Limpar a semana');
+  if(!t)return;
+  const {sector,emps}=t;
+  const alvo=[]; let travados=0;
+  for(let i=0;i<7;i++){
+    const ds=fmtDate(addDays(state.weekStart,i));
+    if(isLockedFor(ds,sector.id)){travados++;continue;}
+    emps.forEach(emp=>{ if(state.data.schedule[ds]&&state.data.schedule[ds][emp.id]!=null)alvo.push({ds,empId:emp.id}); });
+  }
+  if(!alvo.length){alert('O setor '+sector.name+' não tem nada para limpar nesta semana'+(travados?' (dias concluídos ficam protegidos)':'')+'.');return;}
+  let msg='Apagar a escala do setor '+sector.name.toUpperCase()+'\nde '+weekRangeLabel(state.weekStart)+'?\n\n';
+  msg+=alvo.length+' escalação(ões) serão apagadas.\n'+(travados?travados+' dia(s) concluído(s) não serão mexidos.\n':'')+'Os outros setores não serão afetados.';
+  if(!confirm(msg))return;
   pushUndo();
-  for(let i=0;i<7;i++)delete state.data.schedule[fmtDate(addDays(state.weekStart,i))];
+  alvo.forEach(a=>{ delete state.data.schedule[a.ds][a.empId]; if(!Object.keys(state.data.schedule[a.ds]).length) delete state.data.schedule[a.ds]; });
+  logAction('Semana limpa', sector.name+': '+weekRangeLabel(state.weekStart)+' ('+alvo.length+' escalações apagadas)');
   saveData();render();
 }
 
